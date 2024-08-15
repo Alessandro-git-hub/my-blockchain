@@ -1,0 +1,542 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+//#include <cstddef>
+
+#include "string_functions.h"
+#include "my_readline.h"
+#include "command_validation.h"
+
+#define BLOCKCHAIN_SIZE 100
+#define USER_COMMAND_SIZE 256
+
+typedef struct block_node 
+{
+    char* block;
+    struct block_node* next;
+} block_node;
+
+typedef struct blockchain_item 
+{
+    int node;
+    block_node* blocks;
+    struct blockchain_item* next;
+} blockchain_item;
+
+typedef struct blockchain 
+{
+    blockchain_item** items;
+    int synchronized;
+    int blockchain_size;
+    int count_of_items;
+} blockchain;
+
+block_node* create_block_node(char* block) 
+{
+    block_node* new_block = (block_node*) malloc(sizeof(block_node));
+    new_block->block = (char*) malloc(get_string_length(block) + 1);
+    copy_string(new_block->block, block);
+    new_block->next = NULL;
+    return new_block;
+}
+
+blockchain_item* create_blockchain_item(int node) 
+{
+    blockchain_item* item = (blockchain_item*) malloc(sizeof(blockchain_item));
+    item->node = node;
+    item->blocks = NULL;
+    item->next = NULL;
+    return item;
+}
+
+blockchain* create_blockchain() 
+{
+    blockchain* new_blockchain = (blockchain*) malloc(sizeof(blockchain));
+    new_blockchain->items = (blockchain_item**) malloc(BLOCKCHAIN_SIZE * sizeof(blockchain_item*));
+
+    for (int i = 0; i < BLOCKCHAIN_SIZE; i++) 
+    {
+        new_blockchain->items[i] = NULL;
+    }
+
+    new_blockchain->blockchain_size = BLOCKCHAIN_SIZE;
+    new_blockchain->count_of_items = 0;
+    new_blockchain->synchronized = 0;
+    return new_blockchain;
+}
+
+blockchain_item* search_node(blockchain* blockchain, int node) 
+{
+    int index = node % BLOCKCHAIN_SIZE;
+    blockchain_item* item = blockchain->items[index];
+
+    while (item != NULL) 
+    {
+        if (item->node == node) 
+        {
+            return item;
+        }
+
+        item = item->next;
+    }
+
+    return NULL;
+}
+
+void add_node(blockchain* blockchain, int node) 
+{
+    if (search_node(blockchain, node) != NULL) 
+    {
+        printf("nok: node already exists\n");
+        return;
+    }
+    
+    blockchain_item* new_item = create_blockchain_item(node);
+    int index = node % BLOCKCHAIN_SIZE;
+    
+    new_item->next = blockchain->items[index];
+    blockchain->items[index] = new_item;
+    blockchain->count_of_items++;
+
+    printf("OK\n");
+}
+
+void list_nodes(blockchain* blockchain, int show_blocks) 
+{
+    if (blockchain == NULL) 
+    {
+        printf("nok: no blockchain found\n");
+        return;
+    }
+
+    for (int i = 0; i < BLOCKCHAIN_SIZE; i++) 
+    {
+        blockchain_item* item = blockchain->items[i];
+        while (item != NULL) 
+        {
+            if (show_blocks) 
+            {
+                printf("%d: ", item->node);
+                block_node* current_block = item->blocks;
+                while (current_block != NULL) 
+                {
+                    printf("%s", current_block->block);
+                    current_block = current_block->next;
+                }
+                printf("\n");
+            } 
+            else 
+            {
+                printf("%d\n", item->node);
+            }
+            item = item->next;
+        }
+    }
+}
+
+
+
+int does_block_exist(blockchain_item* node_item, char* block) 
+{
+    block_node* current = node_item->blocks;
+    while (current != NULL) 
+    {
+        if (compare_two_strings(current->block, block) == 0) 
+        {
+            return 1;
+        }
+
+        current = current->next;
+    }
+
+    return 0;
+}
+
+int does_block_exist_in_blockchain(blockchain* blockchain, char* block) {
+    for (int i = 0; i < BLOCKCHAIN_SIZE; i++) {
+        blockchain_item* item = blockchain->items[i];
+        while (item != NULL) {
+            block_node* current = item->blocks;
+            while (current != NULL) {
+                if (compare_two_strings(current->block, block) == 0) {
+                    return 1;
+                }
+                current = current->next;
+            }
+            item = item->next;
+        }
+    }
+    return 0;
+}
+
+void add_block_to_all_nodes(blockchain* blockchain, char* block) 
+{
+    for (int i = 0; i < BLOCKCHAIN_SIZE; i++) 
+    {
+        blockchain_item* item = blockchain->items[i];
+
+        while (item != NULL) 
+        {
+            if (!does_block_exist(item, block)) 
+            {
+                block_node* new_block = create_block_node(block);
+                new_block->next = item->blocks;
+                item->blocks = new_block;
+            }
+
+            item = item->next;
+        }
+    }
+}
+
+void add_block_to_node(blockchain_item* node_item, char* block) 
+{
+    if (!does_block_exist(node_item, block)) 
+    {
+        block_node* new_block = create_block_node(block);
+        new_block->next = node_item->blocks;
+        node_item->blocks = new_block;
+    }
+}
+
+void add_block(blockchain* blockchain, char* block, char* node_id_str) 
+{
+    if (compare_two_strings(node_id_str, "*") == 0) 
+    {
+
+        if (does_block_exist_in_blockchain(blockchain, block)) 
+        {
+            printf("nok: block already exists\n");
+            return;
+        }
+        
+        add_block_to_all_nodes(blockchain, block);
+        printf("OK\n");
+        return;
+    }
+
+    int node = string_to_int(node_id_str);
+
+    blockchain_item* node_item = search_node(blockchain, node);
+
+    if (node_item == NULL) {
+        printf("nok: node not found\n");
+        return;
+    }
+
+    if (does_block_exist(node_item, block)) {
+        printf("nok: block already exists in the node\n");
+        return;
+    }
+
+    add_block_to_node(node_item, block);
+
+    printf("OK\n");
+}
+
+void sync_two_nodes(blockchain_item* source_node, blockchain_item* target_node) 
+{
+    block_node* current_block = source_node->blocks;
+
+    while (current_block != NULL) 
+    {
+        if (!does_block_exist(target_node, current_block->block)) 
+        {
+            block_node* new_block = create_block_node(current_block->block);
+            new_block->next = target_node->blocks;
+            target_node->blocks = new_block;
+        }
+
+        current_block = current_block->next;
+    }
+}
+
+void sync_all_nodes(blockchain* blockchain, blockchain_item* node_item) 
+{
+    for (int i = 0; i < BLOCKCHAIN_SIZE; i++) 
+    {
+        blockchain_item* other_item = blockchain->items[i];
+        while (other_item != NULL) 
+        {
+            if (other_item != node_item) 
+            {
+                sync_two_nodes(node_item, other_item);
+                sync_two_nodes(other_item, node_item);
+            }
+
+            other_item = other_item->next;
+        }
+    }
+}
+
+void sync_blockchain(blockchain* blockchain) 
+{
+    for (int i = 0; i < BLOCKCHAIN_SIZE; i++) 
+    {
+        blockchain_item* item = blockchain->items[i];
+        while (item != NULL) {
+            sync_all_nodes(blockchain, item);
+            item = item->next;
+        }
+    }
+    blockchain->synchronized = 1;
+    printf("OK\n");
+}
+
+void free_block_nodes(block_node* block) 
+{
+    while (block != NULL) 
+    {
+        block_node* temp_block = block;
+        block = block->next;
+
+        free(temp_block->block); 
+        free(temp_block);        
+    }
+}
+
+void free_blockchain_item(blockchain_item* item) 
+{
+    if (item != NULL) 
+    {
+        free_block_nodes(item->blocks); 
+        free(item);                    
+    }
+}
+
+void free_blockchain(blockchain* blockchain) 
+{
+    if (blockchain != NULL) 
+    {
+        for (int i = 0; i < BLOCKCHAIN_SIZE; i++) 
+        {
+            blockchain_item* item = blockchain->items[i];
+
+            while (item != NULL) 
+            {
+                blockchain_item* temp = item;
+                item = item->next;
+
+                free_blockchain_item(temp);
+            }
+        }
+
+        free(blockchain->items);  
+        free(blockchain);         
+    }
+}
+
+void remove_single_node(blockchain* blockchain, int node) 
+{
+    int index = node % BLOCKCHAIN_SIZE;
+    blockchain_item* current = blockchain->items[index];
+    blockchain_item* previous = NULL;
+
+    while (current != NULL) 
+    {
+        if (current->node == node) 
+        {
+            if (previous == NULL) 
+            {
+                blockchain->items[index] = current->next;
+            } 
+            else 
+            {
+                previous->next = current->next;
+            }
+
+            free_blockchain_item(current);
+            blockchain->count_of_items--;
+            printf("OK\n");
+            return;
+        }
+        
+        previous = current;
+        current = current->next;
+    }
+
+    printf("nok: node not found\n");
+}
+
+void remove_all_nodes(blockchain* blockchain) 
+{
+    for (int i = 0; i < BLOCKCHAIN_SIZE; i++) 
+    {
+        blockchain_item* item = blockchain->items[i];
+
+        while (item != NULL) 
+        {
+            blockchain_item* temp = item;
+            item = item->next;
+            free_blockchain_item(temp);
+        }
+
+        blockchain->items[i] = NULL;
+    }
+
+    blockchain->count_of_items = 0;
+    printf("OK\n");
+}
+
+void remove_nodes(blockchain* blockchain, char* node_id_str) 
+{
+    if (compare_two_strings(node_id_str, "*") == 0) 
+    {
+        remove_all_nodes(blockchain);
+    } 
+    else 
+    {
+        int node = string_to_int(node_id_str);
+        remove_single_node(blockchain, node);
+    }
+}
+
+void remove_block_from_all_nodes(blockchain *blockchain, char *block) {
+  for (int i = 0; i < BLOCKCHAIN_SIZE; i++) {
+    blockchain_item *item = blockchain->items[i];
+    while (item != NULL) {
+      block_node *current = item->blocks;
+      block_node *prev = NULL;
+      while (current != NULL) {
+        if (compare_two_strings(current->block, block) == 0) {
+          if (prev == NULL) {
+            item->blocks = current->next;
+          } else {
+            prev->next = current->next;
+          }
+          free(current->block);
+          free(current);
+          current = (prev == NULL) ? item->blocks : prev->next;
+        } else {
+          prev = current;
+          current = current->next;
+        }
+      }
+      item = item->next;
+    }
+  }
+  printf("OK\n");
+}
+
+void write_message(char *message) 
+{
+    if (write(STDOUT_FILENO, message, get_string_length(message)) == -1) 
+    {
+
+    }
+}
+
+int main() 
+{
+    blockchain *blockchain = create_blockchain();
+
+    char *initial_message = blockchain->count_of_items > 0
+                                   ? "Restoring From Backup\n"
+                                   : "No Backup Found: Starting New Blockchain\n";
+    write_message(initial_message);
+
+    char prompt[100];
+    snprintf(prompt, sizeof(prompt), "[s%d]>", blockchain->count_of_items);
+    write_message(prompt);
+
+    char *input = NULL;
+
+    while ((input = my_readline(STDIN_FILENO)) != NULL) 
+    {
+        remove__newline(input);
+
+        char **splitted_input = split_string(input);
+        int cmd_status = validate_command(splitted_input);
+
+        switch (cmd_status) 
+        {
+            case CMD_ADD_NODE:
+                if (splitted_input[2] != NULL) 
+                {
+                    int nid = string_to_int(splitted_input[2]);
+                    add_node(blockchain, nid);
+                } 
+                else 
+                {
+                    write_message("nok: invalid arguments for add node\n");
+                }
+                break;
+
+            case CMD_ADD_BLOCK:
+                if (splitted_input[2] != NULL && splitted_input[3] != NULL) 
+                {
+                    add_block(blockchain, splitted_input[2], splitted_input[3]);
+                } 
+                else 
+                {
+                    write_message("nok: invalid arguments for add block\n");
+                }
+                break;
+
+            case CMD_REMOVE_NODE:
+                if (splitted_input[1] != NULL) 
+                {
+                    remove_nodes(blockchain, splitted_input[3]);
+                } 
+                else 
+                {
+                    write_message("nok: invalid arguments for remove node\n");
+                }
+                break;
+
+            case CMD_REMOVE_BLOCK:
+                if (splitted_input[1] != NULL) 
+                {
+                    remove_block_from_all_nodes(blockchain, splitted_input[2]);
+                } 
+                else 
+                {
+                    write_message("nok: invalid arguments for remove block\n");
+                }
+                break;
+
+            case CMD_LIST:
+            case CMD_LIST_DETAILED:
+                list_nodes(blockchain, cmd_status == CMD_LIST_DETAILED);
+                break;
+
+            case CMD_SYNC_BLOCKCHAIN:
+                sync_blockchain(blockchain);
+                break;
+
+            case CMD_EXIT:
+                write_message("Exiting...\n");
+                free(input);
+                free_blockchain(blockchain);// TBD: seg fault
+                return 0;
+
+            case CMD_INVALID:
+            default:
+                write_message("nok: command not found\n");
+                break;
+        }
+
+        // Free the memory allocated for splitted input
+        for (int i = 0; splitted_input[i] != NULL; i++) 
+        {
+            free(splitted_input[i]);
+        }
+        free(splitted_input);
+
+        // Print the prompt again for the next command
+        snprintf(prompt, sizeof(prompt), "[s%d]>", blockchain->count_of_items);
+        write_message(prompt);
+
+        free(input); // Free the input string
+    }
+
+    // Output backup message at the end if the loop exits normally
+    write_message("Backing up blockchain...\n");
+    free_blockchain(blockchain);
+
+    return 0;
+}
+
+
+
