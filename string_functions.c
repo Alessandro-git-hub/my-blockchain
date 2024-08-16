@@ -168,3 +168,12 @@ char** split_string(char* string)
 
     return words;
 }
+
+int starts_with(const char *str, const char *prefix) {
+  while (*prefix) {
+    if (*str++ != *prefix++) {
+      return 0;
+    }
+  }
+  return 1;
+}

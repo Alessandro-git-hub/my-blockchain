@@ -9,5 +9,6 @@ int compare_two_strings(char *param_1, const char *param_2);
 int string_to_int(char* string);
 char** split_string(char* string);
 void remove__newline(char* string);
+int starts_with(const char *str, const char *prefix);
 
 #endif

@@ -144,23 +144,23 @@ int validate_command(char **splitted_string)
     {
         return CMD_INVALID;
     }
-    else if (strcmp(splitted_string[0], "add") == 0) 
+    else if (compare_two_strings(splitted_string[0], "add") == 0) 
     {
         return validate_add_command(splitted_string);
     } 
-    else if (strcmp(splitted_string[0], "rm") == 0) 
+    else if (compare_two_strings(splitted_string[0], "rm") == 0) 
     {
         return validate_rm_command(splitted_string);
     } 
-    else if (strcmp(splitted_string[0], "ls") == 0) 
+    else if (compare_two_strings(splitted_string[0], "ls") == 0) 
     {
         return validate_ls_command(splitted_string);
     } 
-    else if (strcmp(splitted_string[0], "sync") == 0) 
+    else if (compare_two_strings(splitted_string[0], "sync") == 0) 
     {
         return CMD_SYNC_BLOCKCHAIN;
     } 
-    else if (strcmp(splitted_string[0], "quit") == 0) 
+    else if (compare_two_strings(splitted_string[0], "quit") == 0) 
     {
         return CMD_EXIT;
     }

@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <fcntl.h>
 //#include <cstddef>
 
 #include "string_functions.h"
@@ -10,6 +11,7 @@
 
 #define BLOCKCHAIN_SIZE 100
 #define USER_COMMAND_SIZE 256
+#define BACKUP_FILE "blockchain_backup.txt"
 
 typedef struct block_node 
 {
@@ -423,13 +425,81 @@ void write_message(char *message)
 {
     if (write(STDOUT_FILENO, message, get_string_length(message)) == -1) 
     {
-
+        perror("write");
+        exit(EXIT_FAILURE);
     }
 }
 
+void save_blockchain(blockchain *blockchain, const char *filename) {
+    int fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd == -1) {
+        printf("Error opening file for saving blockchain.\n");
+        return;
+    }
+
+    char buffer[256];
+    for (int i = 0; i < BLOCKCHAIN_SIZE; i++) {
+        blockchain_item *item = blockchain->items[i];
+        while (item != NULL) {
+            int bytes_written = snprintf(buffer, sizeof(buffer), "node %d\n", item->node);
+            if (bytes_written < 0 || write(fd, buffer, bytes_written) == -1) {
+                printf("Error writing node to file.\n");
+                close(fd);
+                return;
+            }
+
+            block_node *block = item->blocks;
+            while (block != NULL) {
+                bytes_written = snprintf(buffer, sizeof(buffer), "block %s\n", block->block);
+                if (bytes_written < 0 || write(fd, buffer, bytes_written) == -1) {
+                    printf("Error writing block to file.\n");
+                    close(fd);
+                    return;
+                }
+                block = block->next;
+            }
+            item = item->next;
+        }
+    }
+
+    close(fd);
+}
+
+
+blockchain *load_blockchain(const char *filename) {
+  int fd = open(filename, O_RDONLY);
+  blockchain *blockchain = create_blockchain();
+  char buffer[256];
+  ssize_t bytes_read;
+  blockchain_item *current_node = NULL;
+
+  while ((bytes_read = read(fd, buffer, sizeof(buffer) - 1)) > 0) {
+    buffer[bytes_read] = '\0';
+
+    if (starts_with(buffer, "node ")) {
+      int node = string_to_int(buffer + 5);
+      add_node(blockchain, node);
+      current_node = search_node(blockchain, node);
+    } else if (starts_with(buffer, "block ")) {
+      if (current_node != NULL) {
+        add_block_to_node(current_node,
+                          buffer + 6);
+      } else {
+        printf("Error: Block found without a current node\n");
+      }
+    } else {
+      printf("Unknown line format: %s\n", buffer);
+    }
+  }
+
+  close(fd);
+  return blockchain;
+}
+
+
 int main() 
 {
-    blockchain *blockchain = create_blockchain();
+    blockchain *blockchain = load_blockchain(BACKUP_FILE);
 
     char *initial_message = blockchain->count_of_items > 0
                                    ? "Restoring From Backup\n"
@@ -506,9 +576,9 @@ int main()
                 break;
 
             case CMD_EXIT:
-                write_message("Exiting...\n");
                 free(input);
-                free_blockchain(blockchain);// TBD: seg fault
+                write_message("Backing up blockchain...\n");
+                save_blockchain(blockchain, BACKUP_FILE);
                 return 0;
 
             case CMD_INVALID:
@@ -531,8 +601,6 @@ int main()
         free(input); // Free the input string
     }
 
-    // Output backup message at the end if the loop exits normally
-    write_message("Backing up blockchain...\n");
     free_blockchain(blockchain);
 
     return 0;
