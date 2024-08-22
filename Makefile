@@ -2,7 +2,7 @@ CFLAGS = -Wall -Werror -Wextra
 DEBUG_CFLAGS = -g3 -fsanitize=address
 TARGET = my_blockchain
 
-SRC = my_blockchain.c string_functions.c my_readline.c command_validation.c
+SRC = my_blockchain.c string_functions.c my_readline.c command_validation.c list_functions.c
 
 all: $(TARGET)
 

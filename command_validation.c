@@ -33,7 +33,7 @@ int validate_node_command(char **splitted_string)
 
 int validate_block_command(char **splitted_string) 
 {
-    if (splitted_string[2] == NULL || !is_number(splitted_string[2])) 
+    if (splitted_string[2] == NULL /*|| !is_number(splitted_string[2])*/) 
     {
         return CMD_INVALID;
     }

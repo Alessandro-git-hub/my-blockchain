@@ -8,12 +8,13 @@
 #include "string_functions.h"
 #include "my_readline.h"
 #include "command_validation.h"
+#include "my_blockchain.h"
 
 #define BLOCKCHAIN_SIZE 100
 #define USER_COMMAND_SIZE 256
 #define BACKUP_FILE "blockchain_backup.txt"
 
-typedef struct block_node 
+/*typedef struct block_node 
 {
     char* block;
     struct block_node* next;
@@ -32,7 +33,7 @@ typedef struct blockchain
     int synchronized;
     int blockchain_size;
     int count_of_items;
-} blockchain;
+} blockchain;*/
 
 block_node* create_block_node(char* block) 
 {
@@ -64,7 +65,7 @@ blockchain* create_blockchain()
 
     new_blockchain->blockchain_size = BLOCKCHAIN_SIZE;
     new_blockchain->count_of_items = 0;
-    new_blockchain->synchronized = 0;
+    new_blockchain->synchronized = 1;
     return new_blockchain;
 }
 
@@ -84,6 +85,22 @@ blockchain_item* search_node(blockchain* blockchain, int node)
     }
 
     return NULL;
+}
+
+int are_block_lists_equal(block_node* head1, block_node* head2) 
+{
+    while (head1 != NULL && head2 != NULL) 
+    {
+        if (compare_lexicographically(head1->block, head2->block) != 0) 
+        {
+            return 0; 
+        }
+
+        head1 = head1->next;
+        head2 = head2->next;
+    }
+
+    return (head1 == NULL && head2 == NULL);
 }
 
 void add_node(blockchain* blockchain, int node) 
@@ -186,8 +203,7 @@ void add_block_to_all_nodes(blockchain* blockchain, char* block)
                 new_block->next = item->blocks;
                 item->blocks = new_block;
             }
-
-            item = item->next;
+                     item = item->next;
         }
     }
 }
@@ -233,6 +249,13 @@ void add_block(blockchain* blockchain, char* block, char* node_id_str)
     }
 
     add_block_to_node(node_item, block);
+
+    if(blockchain->count_of_items > 1)
+    {
+        blockchain->synchronized = 0;
+    }
+
+    //printf("[debug from add_block] sync flag = %d\n", blockchain->synchronized);
 
     printf("OK\n");
 }
@@ -421,6 +444,46 @@ void remove_block_from_all_nodes(blockchain *blockchain, char *block) {
   printf("OK\n");
 }
 
+void remove_block_from_node(blockchain *blockchain, char *bid, int nid) 
+{
+    blockchain_item *item = search_node(blockchain, nid);
+
+    if (item == NULL) 
+    {
+        printf("Node not found\n");
+        return;
+    }
+
+    block_node *current = item->blocks;
+    block_node *prev = NULL;
+    while (current != NULL) 
+    {
+        if (compare_two_strings(current->block, bid) == 0) 
+        {
+            if (prev == NULL) 
+            {
+                item->blocks = current->next;
+            } 
+            else 
+            {
+                prev->next = current->next;
+            }
+
+            free(current->block);
+            free(current);
+            current = (prev == NULL) ? item->blocks : prev->next; 
+            break;
+        } 
+        else 
+        {
+            prev = current;
+            current = current->next;
+        }
+    }
+
+    printf("OK\n");
+}
+
 void write_message(char *message) 
 {
     if (write(STDOUT_FILENO, message, get_string_length(message)) == -1) 
@@ -507,7 +570,10 @@ int main()
     write_message(initial_message);
 
     char prompt[100];
-    snprintf(prompt, sizeof(prompt), "[s%d]>", blockchain->count_of_items);
+    
+    snprintf(prompt, sizeof(prompt), "[%s%d]>",
+             blockchain->synchronized == 1 ? "s" : "-",
+             blockchain->count_of_items);
     write_message(prompt);
 
     char *input = NULL;
@@ -547,7 +613,8 @@ int main()
             case CMD_REMOVE_NODE:
                 if (splitted_input[1] != NULL) 
                 {
-                    remove_nodes(blockchain, splitted_input[3]);
+                    int nid = string_to_int(splitted_input[2]);
+                    remove_block_from_node(blockchain, splitted_input[2], nid);
                 } 
                 else 
                 {
@@ -579,6 +646,7 @@ int main()
                 free(input);
                 write_message("Backing up blockchain...\n");
                 save_blockchain(blockchain, BACKUP_FILE);
+                free_blockchain(blockchain);
                 return 0;
 
             case CMD_INVALID:
@@ -587,18 +655,19 @@ int main()
                 break;
         }
 
-        // Free the memory allocated for splitted input
         for (int i = 0; splitted_input[i] != NULL; i++) 
         {
             free(splitted_input[i]);
         }
+
         free(splitted_input);
 
-        // Print the prompt again for the next command
-        snprintf(prompt, sizeof(prompt), "[s%d]>", blockchain->count_of_items);
+        snprintf(prompt, sizeof(prompt), "[%s%d]>",
+             blockchain->synchronized == 1 ? "s" : "-",
+             blockchain->count_of_items);
         write_message(prompt);
 
-        free(input); // Free the input string
+        free(input);
     }
 
     free_blockchain(blockchain);
