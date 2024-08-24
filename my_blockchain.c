@@ -103,7 +103,7 @@ int are_block_lists_equal(block_node* head1, block_node* head2)
     return (head1 == NULL && head2 == NULL);
 }
 
-void add_node(blockchain* blockchain, int node) 
+void add_node(blockchain* blockchain, int node, int print_ok) 
 {
     if (search_node(blockchain, node) != NULL) 
     {
@@ -118,7 +118,9 @@ void add_node(blockchain* blockchain, int node)
     blockchain->items[index] = new_item;
     blockchain->count_of_items++;
 
-    printf("OK\n");
+    if(print_ok) {
+       printf("OK\n");
+    }
 }
 
 void list_nodes(blockchain* blockchain, int show_blocks) 
@@ -218,7 +220,7 @@ void add_block_to_node(blockchain_item* node_item, char* block)
     }
 }
 
-void add_block(blockchain* blockchain, char* block, char* node_id_str) 
+void add_block(blockchain* blockchain, char* block, char* node_id_str, int print_ok) 
 {
     if (compare_two_strings(node_id_str, "*") == 0) 
     {
@@ -230,7 +232,9 @@ void add_block(blockchain* blockchain, char* block, char* node_id_str)
         }
         
         add_block_to_all_nodes(blockchain, block);
-        printf("OK\n");
+        if (print_ok) {
+            printf("OK\n");
+        }       
         return;
     }
 
@@ -257,7 +261,9 @@ void add_block(blockchain* blockchain, char* block, char* node_id_str)
 
     //printf("[debug from add_block] sync flag = %d\n", blockchain->synchronized);
 
-    printf("OK\n");
+    if (print_ok) {
+        printf("OK\n");
+    }
 }
 
 void sync_two_nodes(blockchain_item* source_node, blockchain_item* target_node) 
@@ -530,33 +536,70 @@ void save_blockchain(blockchain *blockchain, const char *filename) {
 
 
 blockchain *load_blockchain(const char *filename) {
-  int fd = open(filename, O_RDONLY);
-  blockchain *blockchain = create_blockchain();
-  char buffer[256];
-  ssize_t bytes_read;
-  blockchain_item *current_node = NULL;
+    int fd = open(filename, O_RDONLY);
+    blockchain *blockchain = create_blockchain();
+    char buffer[256];
+    ssize_t bytes_read;
+    blockchain_item *current_node = NULL;
 
-  while ((bytes_read = read(fd, buffer, sizeof(buffer) - 1)) > 0) {
-    buffer[bytes_read] = '\0';
+    // Initialize a temporary buffer to hold the current line being processed
+    char line[256];
+    int line_pos = 0;
 
-    if (starts_with(buffer, "node ")) {
-      int node = string_to_int(buffer + 5);
-      add_node(blockchain, node);
-      current_node = search_node(blockchain, node);
-    } else if (starts_with(buffer, "block ")) {
-      if (current_node != NULL) {
-        add_block_to_node(current_node,
-                          buffer + 6);
-      } else {
-        printf("Error: Block found without a current node\n");
-      }
-    } else {
-      printf("Unknown line format: %s\n", buffer);
+    while ((bytes_read = read(fd, buffer, sizeof(buffer) - 1)) > 0) {
+        buffer[bytes_read] = '\0';
+
+        for (int i = 0; i < bytes_read; i++) {
+            if (buffer[i] == '\n') {
+                line[line_pos] = '\0';
+                line_pos = 0;
+
+                if (starts_with(line, "node ")) {
+                    int node = string_to_int(line + 5);
+                    add_node(blockchain, node, 0);
+                    current_node = search_node(blockchain, node);
+                } else if (starts_with(line, "block ")) {
+                    if (current_node != NULL) {
+                        add_block_to_node(current_node, line + 6);
+                    } else {
+                        printf("Error: Block found without a current node\n");
+                    }
+                } else {
+                    printf("Unknown line format: %s\n", line);
+                }
+            } else {
+                line[line_pos++] = buffer[i];
+
+                // Safety check to prevent buffer overflow
+                if (line_pos >= (int)(sizeof(line) - 1)) {
+                    printf("Line too long to process\n");
+                    close(fd);
+                    return blockchain;
+                }
+            }
+        }
     }
-  }
 
-  close(fd);
-  return blockchain;
+    // If there's any remaining data in the line buffer, process it as a final line
+    if (line_pos > 0) {
+        line[line_pos] = '\0';
+        if (starts_with(line, "node ")) {
+            int node = string_to_int(line + 5);
+            add_node(blockchain, node, 0);
+            current_node = search_node(blockchain, node);
+        } else if (starts_with(line, "block ")) {
+            if (current_node != NULL) {
+                add_block_to_node(current_node, line + 6);
+            } else {
+                printf("Error: Block found without a current node\n");
+            }
+        } else {
+            printf("Unknown line format: %s\n", line);
+        }
+    }
+
+    close(fd);
+    return blockchain;
 }
 
 
@@ -591,7 +634,7 @@ int main()
                 if (splitted_input[2] != NULL) 
                 {
                     int nid = string_to_int(splitted_input[2]);
-                    add_node(blockchain, nid);
+                    add_node(blockchain, nid, 1);
                 } 
                 else 
                 {
@@ -602,7 +645,7 @@ int main()
             case CMD_ADD_BLOCK:
                 if (splitted_input[2] != NULL && splitted_input[3] != NULL) 
                 {
-                    add_block(blockchain, splitted_input[2], splitted_input[3]);
+                    add_block(blockchain, splitted_input[2], splitted_input[3], 1);
                 } 
                 else 
                 {
@@ -674,6 +717,3 @@ int main()
 
     return 0;
 }
-
-
-
