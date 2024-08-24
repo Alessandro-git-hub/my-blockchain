@@ -123,38 +123,29 @@ void add_node(blockchain* blockchain, int node, int print_ok)
     }
 }
 
-void list_nodes(blockchain* blockchain, int show_blocks) 
-{
-    if (blockchain == NULL) 
-    {
-        printf("nok: no blockchain found\n");
-        return;
-    }
-
-    for (int i = 0; i < BLOCKCHAIN_SIZE; i++) 
-    {
-        blockchain_item* item = blockchain->items[i];
-        while (item != NULL) 
-        {
-            if (show_blocks) 
-            {
+void list_nodes(blockchain *blockchain, int show_blocks) {
+    for (int i = 0; i < BLOCKCHAIN_SIZE; i++) {
+        blockchain_item *item = blockchain->items[i];
+        while (item != NULL) {
+            if (show_blocks) {
                 printf("%d: ", item->node);
-                block_node* current_block = item->blocks;
-                while (current_block != NULL) 
-                {
+                block_node *current_block = item->blocks;
+                while (current_block != NULL) {
                     printf("%s", current_block->block);
+                    if (current_block->next != NULL) {
+                        printf(", ");
+                    }
                     current_block = current_block->next;
                 }
                 printf("\n");
-            } 
-            else 
-            {
+            } else {
                 printf("%d\n", item->node);
             }
             item = item->next;
         }
     }
 }
+
 
 
 
