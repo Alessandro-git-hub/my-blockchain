@@ -118,10 +118,16 @@ void add_node(blockchain* blockchain, int node, int print_ok)
     blockchain->items[index] = new_item;
     blockchain->count_of_items++;
 
+    if (blockchain->count_of_items > 1) 
+    {
+        blockchain->synchronized = 0;
+    }
+
     if(print_ok) {
        printf("OK\n");
     }
 }
+
 
 void list_nodes(blockchain *blockchain, int show_blocks) {
     for (int i = 0; i < BLOCKCHAIN_SIZE; i++) {
@@ -215,7 +221,6 @@ void add_block(blockchain* blockchain, char* block, char* node_id_str, int print
 {
     if (compare_two_strings(node_id_str, "*") == 0) 
     {
-
         if (does_block_exist_in_blockchain(blockchain, block)) 
         {
             printf("nok: block already exists\n");
@@ -223,6 +228,7 @@ void add_block(blockchain* blockchain, char* block, char* node_id_str, int print
         }
         
         add_block_to_all_nodes(blockchain, block);
+        blockchain->synchronized = 1;
         if (print_ok) {
             printf("OK\n");
         }       
@@ -245,17 +251,20 @@ void add_block(blockchain* blockchain, char* block, char* node_id_str, int print
 
     add_block_to_node(node_item, block);
 
-    if(blockchain->count_of_items > 1)
-    {
-        blockchain->synchronized = 0;
+    blockchain->synchronized = 1;
+    for (int i = 0; i < BLOCKCHAIN_SIZE; i++) {
+        blockchain_item* item = blockchain->items[i];
+        if (item != NULL && item->blocks != NULL && !are_block_lists_equal(item->blocks, node_item->blocks)) {
+            blockchain->synchronized = 0;
+            break;
+        }
     }
-
-    //printf("[debug from add_block] sync flag = %d\n", blockchain->synchronized);
 
     if (print_ok) {
         printf("OK\n");
     }
 }
+
 
 void sync_two_nodes(blockchain_item* source_node, blockchain_item* target_node) 
 {
@@ -438,8 +447,22 @@ void remove_block_from_all_nodes(blockchain *blockchain, char *block) {
       item = item->next;
     }
   }
+
+  blockchain->synchronized = 1;
+  for (int i = 0; i < BLOCKCHAIN_SIZE; i++) {
+    for (int j = i + 1; j < BLOCKCHAIN_SIZE; j++) {
+      blockchain_item* item1 = blockchain->items[i];
+      blockchain_item* item2 = blockchain->items[j];
+      if (item1 != NULL && item2 != NULL && item1->blocks != NULL && !are_block_lists_equal(item1->blocks, item2->blocks)) {
+        blockchain->synchronized = 0;
+        break;
+      }
+    }
+  }
+
   printf("OK\n");
 }
+
 
 void remove_block_from_node(blockchain *blockchain, char *bid, int nid) 
 {
@@ -478,8 +501,18 @@ void remove_block_from_node(blockchain *blockchain, char *bid, int nid)
         }
     }
 
+    blockchain->synchronized = 1;
+    for (int i = 0; i < BLOCKCHAIN_SIZE; i++) {
+        blockchain_item* check_item = blockchain->items[i];
+        if (check_item != NULL && check_item->blocks != NULL && !are_block_lists_equal(check_item->blocks, item->blocks)) {
+            blockchain->synchronized = 0;
+            break;
+        }
+    }
+
     printf("OK\n");
 }
+
 
 void write_message(char *message) 
 {
@@ -606,9 +639,10 @@ int main()
     char prompt[100];
     
     snprintf(prompt, sizeof(prompt), "[%s%d]>",
-             blockchain->synchronized == 1 ? "s" : "-",
-             blockchain->count_of_items);
+         blockchain->synchronized ? "s" : "-",
+         blockchain->count_of_items);
     write_message(prompt);
+
 
     char *input = NULL;
 
@@ -645,10 +679,9 @@ int main()
                 break;
 
             case CMD_REMOVE_NODE:
-                if (splitted_input[1] != NULL) 
+                if (splitted_input[2] != NULL)
                 {
-                    int nid = string_to_int(splitted_input[2]);
-                    remove_block_from_node(blockchain, splitted_input[2], nid);
+                    remove_nodes(blockchain, splitted_input[2]);
                 } 
                 else 
                 {
@@ -659,7 +692,8 @@ int main()
             case CMD_REMOVE_BLOCK:
                 if (splitted_input[1] != NULL) 
                 {
-                    remove_block_from_all_nodes(blockchain, splitted_input[2]);
+                    int nid = string_to_int(splitted_input[3]);
+                    remove_block_from_node(blockchain, splitted_input[2], nid);
                 } 
                 else 
                 {
