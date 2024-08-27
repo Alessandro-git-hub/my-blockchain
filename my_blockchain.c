@@ -205,7 +205,7 @@ void list_nodes(blockchain* blockchain, int show_blocks)
             {
                 if (item->blocks == NULL) 
                 {
-                    printf("%d\n", item->node);
+                    printf("%d:\n", item->node);
                 }
                 item = item->next;
             }
@@ -310,14 +310,17 @@ void add_block(blockchain* blockchain, char* block, char* node_id_str, int print
 
     add_block_to_node(node_item, block);
 
-    blockchain->synchronized = 1;
-    for (int i = 0; i < BLOCKCHAIN_SIZE; i++) {
-        blockchain_item* item = blockchain->items[i];
-        if (item != NULL && item->blocks != NULL && !are_block_lists_equal(item->blocks, node_item->blocks)) {
-            blockchain->synchronized = 0;
-            break;
-        }
+    if (blockchain->count_of_items > 1) 
+    {
+        blockchain->synchronized = 0;
     }
+    // for (int i = 0; i < BLOCKCHAIN_SIZE; i++) {
+    //     blockchain_item* item = blockchain->items[i];
+    //     if (item != NULL && item->blocks != NULL && !are_block_lists_equal(item->blocks, node_item->blocks)) {
+    //         blockchain->synchronized = 0;
+    //         break;
+    //     }
+    // }
 
     if (print_ok) {
         printf("OK\n");
@@ -507,17 +510,21 @@ void remove_block_from_all_nodes(blockchain *blockchain, char *block) {
     }
   }
 
-  blockchain->synchronized = 1;
-  for (int i = 0; i < BLOCKCHAIN_SIZE; i++) {
-    for (int j = i + 1; j < BLOCKCHAIN_SIZE; j++) {
-      blockchain_item* item1 = blockchain->items[i];
-      blockchain_item* item2 = blockchain->items[j];
-      if (item1 != NULL && item2 != NULL && item1->blocks != NULL && !are_block_lists_equal(item1->blocks, item2->blocks)) {
+  
+  if (blockchain->count_of_items > 1) 
+    {
         blockchain->synchronized = 0;
-        break;
-      }
     }
-  }
+//   for (int i = 0; i < BLOCKCHAIN_SIZE; i++) {
+//     for (int j = i + 1; j < BLOCKCHAIN_SIZE; j++) {
+//       blockchain_item* item1 = blockchain->items[i];
+//       blockchain_item* item2 = blockchain->items[j];
+//       if (item1 != NULL && item2 != NULL && item1->blocks != NULL && !are_block_lists_equal(item1->blocks, item2->blocks)) {
+//         blockchain->synchronized = 0;
+//         break;
+//       }
+//     }
+//   }
 
   printf("OK\n");
 }
