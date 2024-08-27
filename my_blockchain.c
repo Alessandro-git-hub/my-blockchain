@@ -118,10 +118,11 @@ void add_node(blockchain* blockchain, int node, int print_ok)
     blockchain->items[index] = new_item;
     blockchain->count_of_items++;
 
+    /*need to set sync flag to 0 only when blocks are added
     if (blockchain->count_of_items > 1) 
     {
         blockchain->synchronized = 0;
-    }
+    }*/ 
 
     if(print_ok) {
        printf("OK\n");
@@ -129,7 +130,7 @@ void add_node(blockchain* blockchain, int node, int print_ok)
 }
 
 
-void list_nodes(blockchain *blockchain, int show_blocks) {
+/*void list_nodes(blockchain *blockchain, int show_blocks) {
     for (int i = 0; i < BLOCKCHAIN_SIZE; i++) {
         blockchain_item *item = blockchain->items[i];
         while (item != NULL) {
@@ -150,9 +151,67 @@ void list_nodes(blockchain *blockchain, int show_blocks) {
             item = item->next;
         }
     }
+}*/
+
+void list_nodes(blockchain* blockchain, int show_blocks) 
+{
+    if (blockchain == NULL) 
+    {
+        printf("nok: no blockchain found\n");
+        return;
+    }
+
+    if (!show_blocks) {
+        for (int i = 0; i < blockchain->blockchain_size; i++) 
+        {
+            blockchain_item* item = blockchain->items[i];
+            while (item != NULL) 
+            {
+                printf("%d\n", item->node);
+                item = item->next;
+            }
+        }
+    } else {
+        for (int i = 0; i < blockchain->blockchain_size; i++) 
+        {
+            blockchain_item* item = blockchain->items[i];
+            while (item != NULL) 
+            {
+                if (item->blocks != NULL) 
+                {
+                    printf("%d: ", item->node);
+                    block_node* current_block = item->blocks;
+                    int first = 1;
+                    while (current_block != NULL) 
+                    {
+                        if (!first) 
+                        {
+                            printf(", ");
+                        }
+                        printf("%s", current_block->block);
+                        current_block = current_block->next;
+                        first = 0;
+                    }
+                    printf("\n");
+                }
+                item = item->next;
+            }
+        }
+
+        for (int i = 0; i < blockchain->blockchain_size; i++) 
+        {
+            blockchain_item* item = blockchain->items[i];
+            while (item != NULL) 
+            {
+                if (item->blocks == NULL) 
+                {
+                    printf("%d\n", item->node);
+                }
+                item = item->next;
+            }
+        }
+    }
 }
-
-
 
 
 int does_block_exist(blockchain_item* node_item, char* block) 
