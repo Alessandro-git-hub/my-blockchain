@@ -16,9 +16,8 @@ typedef struct blockchain_item
 
 typedef struct blockchain 
 {
-    blockchain_item** items;
+    blockchain_item* head;
     int synchronized;
-    int blockchain_size;
     int count_of_items;
 } blockchain;
 
