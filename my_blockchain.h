@@ -21,7 +21,10 @@ typedef struct blockchain
     int count_of_items;
 } blockchain;
 
-block_node *sort_list(block_node* head, block_node* new_node);
-int compare_lexicographically(char *param_1, char *param_2);
+block_node* create_block_node(char* block);
+blockchain_item* create_blockchain_item(int node);
+blockchain* create_blockchain();
+void sync_all_nodes(blockchain* blockchain);
+
 
 #endif
