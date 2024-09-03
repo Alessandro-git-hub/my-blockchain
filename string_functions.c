@@ -161,11 +161,6 @@ char** split_string(char* string)
 
     words[count_of_words] = NULL;
 
-    /*for(int i = 0; i <= count_of_words; i++)
-    {
-        printf("Printing word %d: %s\n", i, words[i]);
-    }*/
-
     return words;
 }
 
