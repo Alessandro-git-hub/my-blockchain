@@ -43,6 +43,9 @@ void save_blockchain(blockchain *blockchain, const char *filename);
 blockchain* load_blockchain(const char *filename);
 
 // Utility functions
-void write_message(char *message);
+void print_status(int synchronized, int count_of_items);
+void handle_command(blockchain *blockchain, char **splitted_input, int cmd_status);
+void handle_exit(blockchain *blockchain, const char *file_name, char *input, char **splitted_input);
+void clean_up(char *input, char **splitted_input);
 
 #endif
