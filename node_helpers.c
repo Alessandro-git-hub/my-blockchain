@@ -43,6 +43,12 @@ void add_node(blockchain* blockchain, int node_id, int print_ok)
     }
 
     blockchain->count_of_items++;
+
+    if(blockchain->head->blocks != NULL)
+    {
+        blockchain->synchronized = 0;
+    }
+
     if (print_ok) 
     {
         printf("OK\n");
