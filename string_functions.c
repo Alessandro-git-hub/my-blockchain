@@ -172,3 +172,80 @@ int starts_with(const char *str, const char *prefix) {
   }
   return 1;
 }
+
+void int_to_digits(int number, char *buffer) 
+{
+    int i = 0;
+
+    if (number == 0) {
+        buffer[i++] = '0';
+    } else {
+        for (; number > 0; number /= 10) {
+            buffer[i++] = (number % 10) + '0';
+        }
+    }
+
+    buffer[i] = '\0';
+}
+
+char *reverse_string(char *param_1) 
+{
+    int length = get_string_length(param_1);
+    
+    char *reversed = (char *)malloc((length + 1) * sizeof(char));
+
+    for (int i = 0; i < length; i++) {
+        reversed[i] = param_1[length - 1 - i];
+    }
+    
+    reversed[length] = '\0';
+
+    return reversed;
+}
+
+char *int_to_string(int number) 
+{
+    char buffer[10];
+    int i = 0;
+
+    if (number == 0) {
+        buffer[i++] = '0';
+    } 
+    else {
+        int_to_digits(number, buffer);
+    }
+
+    return reverse_string(buffer);
+}
+
+char *create_buffer(char status, char *count_of_items) 
+{
+    int buffer_size = 3 + get_string_length(count_of_items);
+    char *buffer = (char *)malloc(buffer_size * sizeof(char));
+    
+    int index = 0;
+    buffer[index++] = '[';
+    buffer[index++] = status;
+
+
+    for (int i = 0; count_of_items[i] != '\0'; i++) {
+        buffer[index++] = count_of_items[i];
+    }
+
+    buffer[index++] = ']';
+    buffer[index++] = '>';
+
+    buffer[index] = '\0';
+
+    return buffer;
+}
+
+char *format_status(int synchronized, int count_of_items) 
+{
+    char status = synchronized == 1 ? 's' : '-';
+    char *count_of_items_as_sting = int_to_string(count_of_items);
+    
+    char *buffer = create_buffer(status, count_of_items_as_sting);
+    free(count_of_items_as_sting);
+    return buffer;
+}

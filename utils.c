@@ -8,7 +8,9 @@
 
 void print_status(int synchronized, int count_of_items) 
 {
-    printf("[%c%d]>", synchronized == 1 ? 's' : '-', count_of_items);
+    char *status = format_status(synchronized, count_of_items);
+    write(STDOUT_FILENO, status, get_string_length(status));
+    free(status);
 }
 
 void handle_command(blockchain *blockchain, char **splitted_input, int cmd_status) 
