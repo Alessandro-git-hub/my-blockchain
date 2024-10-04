@@ -74,4 +74,9 @@ void remove_nodes(blockchain* blockchain, char* node_id_str)
         int node = string_to_int(node_id_str);
         remove_single_node(blockchain, node);
     }
+
+    if(blockchain->count_of_items <= 1)
+    {
+        blockchain->synchronized = 1;
+    }
 }

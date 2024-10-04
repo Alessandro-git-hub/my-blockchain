@@ -220,7 +220,7 @@ char *int_to_string(int number)
 
 char *create_buffer(char status, char *count_of_items) 
 {
-    int buffer_size = 3 + get_string_length(count_of_items);
+    int buffer_size = 4 + get_string_length(count_of_items) + 1;
     char *buffer = (char *)malloc(buffer_size * sizeof(char));
     
     int index = 0;
