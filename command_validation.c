@@ -73,6 +73,11 @@ int validate_add_command(char **splitted_string)
 
 int validate_rm_node_command(char **splitted_string) 
 {
+    if (splitted_string[2] == NULL || splitted_string[3] != NULL) 
+    {
+        return CMD_INVALID;
+    }
+
     for (int i = 2; splitted_string[i] != NULL; i++) 
     {
         if (!is_number(splitted_string[i]) && compare_two_strings(splitted_string[i], "*") != 0) 
@@ -86,6 +91,11 @@ int validate_rm_node_command(char **splitted_string)
 
 int validate_rm_block_command(char **splitted_string) 
 {
+    if (splitted_string[2] == NULL || splitted_string[3] == NULL || splitted_string[4] != NULL) 
+    {
+        return CMD_INVALID;
+    }
+
     for (int i = 2; splitted_string[i] != NULL; i++) 
     {
         if (!is_number(splitted_string[i])) 

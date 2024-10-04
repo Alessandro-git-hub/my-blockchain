@@ -39,13 +39,16 @@ void add_block(blockchain* blockchain, char* block, char* node_id_str, int print
     {
         if (does_block_exist_in_blockchain(blockchain, block)) 
         {
-            printf("nok: block already exists\n");
+            printf("nok: this block already exists\n");
             return;
         }
         
         add_block_to_all_nodes(blockchain, block);
         
-        blockchain->synchronized = 1;
+        if(blockchain->head->blocks != NULL){
+            blockchain->synchronized = 1;
+        }
+
         if (print_ok) 
         {
             printf("OK\n");
@@ -59,12 +62,12 @@ void add_block(blockchain* blockchain, char* block, char* node_id_str, int print
     blockchain_item* node_item = search_node(blockchain, node);
 
     if (node_item == NULL) {
-        printf("nok: node not found\n");
+        printf("nok: node doesn't exist\n");
         return;
     }
 
     if (does_block_exist(node_item->blocks, block)) {
-        printf("nok: block already exists in the node\n");
+        printf("nok: this block already exists\n");
         return;
     }
 
@@ -82,14 +85,14 @@ void add_block(blockchain* blockchain, char* block, char* node_id_str, int print
 
 void remove_block_from_node(blockchain *blockchain, char *bid, int nid) {
     if (blockchain == NULL || blockchain->head == NULL) {
-        printf("Node not found\n");
+        printf("nok: node doesn't exist\n");
         return;
     }
 
     blockchain_item *item = search_node(blockchain, nid);
 
     if (item == NULL) {
-        printf("Node not found\n");
+        printf("nok: node doesn't exist\n");
         return;
     }
 
@@ -119,8 +122,10 @@ void remove_block_from_node(blockchain *blockchain, char *bid, int nid) {
         }
     }
 
-        if (blockchain->count_of_items > 1) {
+    if (blockchain->count_of_items > 1 && blockchain->head->blocks != NULL) {
         blockchain->synchronized = 0;
+    } else {
+        blockchain->synchronized = 1;
     }
 
     printf("OK\n");

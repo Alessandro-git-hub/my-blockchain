@@ -39,7 +39,7 @@ void remove_single_node(blockchain* blockchain, int node)
         current = current->next;
     }
 
-    printf("nok: node not found\n");
+    printf("nok: node doesn't exist\n");
 }
 
 void remove_all_nodes(blockchain* blockchain) 
@@ -75,8 +75,7 @@ void remove_nodes(blockchain* blockchain, char* node_id_str)
         remove_single_node(blockchain, node);
     }
 
-    if(blockchain->count_of_items <= 1)
-    {
+    if(blockchain->count_of_items <= 1){
         blockchain->synchronized = 1;
     }
 }
