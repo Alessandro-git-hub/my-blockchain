@@ -12,41 +12,58 @@ void write_synchronization_state(blockchain *blockchain, int fd) {
     }
 }
 
+void write_node(int node, int fd) {
+    char node_line[256];
+    char *node_as_string = int_to_string(node);
+
+    copy_string(node_line, "node ");
+
+    combine_two_strings(node_line, node_as_string);
+    combine_two_strings(node_line, "\n");
+
+    if (write(fd, node_line, get_string_length(node_line)) == -1) {
+        printf("nok: error writing node to file.\n");
+    }
+
+    free(node_as_string);
+}
+
+void write_block(char *block, int fd) {
+    char block_line[256];
+    copy_string(block_line, "block ");
+
+    combine_two_strings(block_line, block);
+    combine_two_strings(block_line, "\n");
+
+    if (write(fd, block_line, get_string_length(block_line)) == -1) {
+        printf("nok: error writing block to file.\n");
+    }
+}
+
 void save_blockchain(blockchain *blockchain, const char *filename) {
     int fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd == -1) {
-        printf("Error opening file for saving blockchain.\n");
+        printf("nok: error opening file for saving blockchain.\n");
         return;
     }
 
-    char buffer[256];
     blockchain_item *item = blockchain->head;
+
     while (item != NULL) {
-        int bytes_written = snprintf(buffer, sizeof(buffer), "node %d\n", item->node);
-        if (bytes_written < 0 || write(fd, buffer, bytes_written) == -1) {
-            printf("Error writing node to file.\n");
-            close(fd);
-            return;
-        }
+        write_node(item->node, fd);
 
         block_node *block = item->blocks;
         while (block != NULL) {
-            bytes_written = snprintf(buffer, sizeof(buffer), "block %s\n", block->block);
-            if (bytes_written < 0 || write(fd, buffer, bytes_written) == -1) {
-                printf("Error writing block to file.\n");
-                close(fd);
-                return;
-            }
+            write_block(block->block, fd);
             block = block->next;
         }
+
         item = item->next;
     }
 
     write_synchronization_state(blockchain, fd);
-
     close(fd);
 }
-
 
 blockchain *load_blockchain(const char *filename) {
     int fd = open(filename, O_RDONLY);
