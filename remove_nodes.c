@@ -65,6 +65,11 @@ void remove_all_nodes(blockchain* blockchain)
 
 void remove_nodes(blockchain* blockchain, char* node_id_str) 
 {
+    if (blockchain == NULL || blockchain->head == NULL) {
+    printf("nok: blockchain is empty or uninitialized\n");
+    return;
+    }
+
     if (compare_two_strings(node_id_str, "*") == 0) 
     {
         remove_all_nodes(blockchain);

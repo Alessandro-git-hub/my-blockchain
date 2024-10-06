@@ -85,7 +85,7 @@ void add_block(blockchain* blockchain, char* block, char* node_id_str, int print
 
 void remove_block_from_node(blockchain *blockchain, char *bid, int nid) {
     if (blockchain == NULL || blockchain->head == NULL) {
-        printf("nok: node doesn't exist\n");
+        printf("nok: blockchain is empty or uninitialized\n");
         return;
     }
 
@@ -93,6 +93,11 @@ void remove_block_from_node(blockchain *blockchain, char *bid, int nid) {
 
     if (item == NULL) {
         printf("nok: node doesn't exist\n");
+        return;
+    }
+
+    if (!does_block_exist_in_blockchain(blockchain, bid)) {
+        printf("nok: block doesn't exist\n");
         return;
     }
 

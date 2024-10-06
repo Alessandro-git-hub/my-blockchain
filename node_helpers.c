@@ -22,6 +22,19 @@ blockchain_item* search_node(blockchain* blockchain, int node)
 
 void add_node(blockchain* blockchain, int node_id, int print_ok) 
 {
+    blockchain_item* current = blockchain->head;
+    while (current != NULL) {
+        if (current->node == node_id) {
+            if (print_ok) {
+                printf("nok: this node already exists\n");
+            }
+
+            return;
+        }
+
+        current = current->next;
+    }
+
     blockchain_item* new_node = malloc(sizeof(blockchain_item));
     new_node->node = node_id;
     new_node->next = NULL;
