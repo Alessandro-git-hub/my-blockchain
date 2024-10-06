@@ -206,15 +206,7 @@ char *reverse_string(char *param_1)
 char *int_to_string(int number) 
 {
     char buffer[10];
-    int i = 0;
-
-    if (number == 0) {
-        buffer[i++] = '0';
-    } 
-    else {
-        int_to_digits(number, buffer);
-    }
-
+    int_to_digits(number, buffer);
     return reverse_string(buffer);
 }
 

@@ -5,6 +5,13 @@
 #include "my_blockchain.h"
 #include "string_functions.h"
 
+void write_synchronization_state(blockchain *blockchain, int fd) {
+    char* sync_state = blockchain->synchronized ? "synchronized 1\n" : "synchronized 0\n";
+    if (write(fd, sync_state, get_string_length(sync_state)) == -1) {
+        printf("nok: error writing synchronized state to file.\n");
+    }
+}
+
 void save_blockchain(blockchain *blockchain, const char *filename) {
     int fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd == -1) {
@@ -34,6 +41,8 @@ void save_blockchain(blockchain *blockchain, const char *filename) {
         }
         item = item->next;
     }
+
+    write_synchronization_state(blockchain, fd);
 
     close(fd);
 }
@@ -67,6 +76,8 @@ blockchain *load_blockchain(const char *filename) {
                     } else {
                         printf("Error: Block found without a current node\n");
                     }
+                } else if (starts_with(line, "synchronized ")) {
+                    blockchain->synchronized = string_to_int(line + 13);
                 } else {
                     printf("Unknown line format: %s\n", line);
                 }
@@ -95,7 +106,10 @@ blockchain *load_blockchain(const char *filename) {
             } else {
                 printf("Error: Block found without a current node\n");
             }
-        } else {
+        } 
+        else if (starts_with(line, "synchronized ")) {
+            blockchain->synchronized = string_to_int(line + 13);
+        }else {
             printf("Unknown line format: %s\n", line);
         }
     }
